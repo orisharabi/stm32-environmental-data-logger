@@ -26,6 +26,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "scheduler.h"
+#include "sensor.h"
 
 /* USER CODE END Includes */
 
@@ -94,10 +95,19 @@ int main(void)
   MX_TIM3_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
+
+  sensor_status_t init_status = sensor_init();
+
+  if (init_status != SENSOR_OK)
+  {
+      HAL_GPIO_WritePin(
+          STATUS_LED_GPIO_Port, STATUS_LED_Pin, GPIO_PIN_SET);
+  }
+
   if (!Scheduler_Start())
-    {
+  {
       Error_Handler();
-    }
+  }
 
   /* USER CODE END 2 */
 
@@ -108,11 +118,30 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	  if(Scheduler_ConsumeMeasurementFlag())
-	  {
 
-		  HAL_GPIO_TogglePin(STATUS_LED_GPIO_Port,STATUS_LED_Pin);
-	  }
+    if (Scheduler_ConsumeMeasurementFlag())
+    {
+        if (init_status != SENSOR_OK)
+        {
+            continue;
+        }
+
+        sensor_data_t measurement = {0};
+
+        sensor_status_t read_status = sensor_read(&measurement);
+
+        if (read_status != SENSOR_OK)
+        {
+            HAL_GPIO_WritePin(
+                STATUS_LED_GPIO_Port, STATUS_LED_Pin, GPIO_PIN_SET);
+
+            continue;
+        }
+
+        /* Indicate a successful measurement. */
+        HAL_GPIO_TogglePin(STATUS_LED_GPIO_Port, STATUS_LED_Pin);
+    }
+
   }
   /* USER CODE END 3 */
 }
