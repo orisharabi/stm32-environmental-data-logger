@@ -27,6 +27,7 @@
 /* USER CODE BEGIN Includes */
 #include "scheduler.h"
 #include "sensor.h"
+#include "uart_comm.h"
 
 /* USER CODE END Includes */
 
@@ -96,12 +97,17 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
 
+  uint32_t sample_id = 0;
+
   sensor_status_t init_status = sensor_init();
 
   if (init_status != SENSOR_OK)
   {
       HAL_GPIO_WritePin(
           STATUS_LED_GPIO_Port, STATUS_LED_Pin, GPIO_PIN_SET);
+
+      /* The status LED provides a local failure indication. */
+      (void)uart_send_error(init_status);
   }
 
   if (!Scheduler_Start())
@@ -126,6 +132,8 @@ int main(void)
             continue;
         }
 
+        sample_id++;
+
         sensor_data_t measurement = {0};
 
         sensor_status_t read_status = sensor_read(&measurement);
@@ -135,10 +143,24 @@ int main(void)
             HAL_GPIO_WritePin(
                 STATUS_LED_GPIO_Port, STATUS_LED_Pin, GPIO_PIN_SET);
 
+            /* The status LED provides a local failure indication. */
+            (void)uart_send_error(read_status);
+
             continue;
         }
 
-        /* Indicate a successful measurement. */
+        uart_status_t tx_status = uart_send_measurement(
+            &measurement, sample_id);
+
+        if (tx_status != UART_OK)
+        {
+            HAL_GPIO_WritePin(
+                STATUS_LED_GPIO_Port, STATUS_LED_Pin, GPIO_PIN_SET);
+
+            continue;
+        }
+
+        /* Indicate a successful measurement and transmission. */
         HAL_GPIO_TogglePin(STATUS_LED_GPIO_Port, STATUS_LED_Pin);
     }
 
@@ -210,6 +232,7 @@ void Error_Handler(void)
   }
   /* USER CODE END Error_Handler_Debug */
 }
+
 #ifdef USE_FULL_ASSERT
 /**
   * @brief  Reports the name of the source file and the source line number
