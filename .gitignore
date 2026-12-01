@@ -20,3 +20,7 @@
 __pycache__/
 *.pyc
 .venv/
+
+# Logger outputs
+tools/*.csv
+tools/*.log
