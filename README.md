@@ -8,7 +8,8 @@ An embedded environmental monitoring system built with the STM32F446RE microcont
 
 ## Project demonstration
 
-[Watch the demonstration video](docs/images/demo-web.mp4)
+
+https://github.com/user-attachments/assets/e8872183-1181-42b2-afc0-af1f9b119421
 
 <img src="docs/images/system-in-action.jpg" width="420" alt="System in operation">
 
